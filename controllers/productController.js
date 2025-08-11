@@ -1,93 +1,72 @@
-const db = require('../config/db');
+const Product = require('../models/productModel');
 
 const productController =  {
-    rootTest: (req, res) => {
-        res.send('hi');
-    }
-    ,
-    getAllProducts: (req, res) => {
 
-          db.query('SELECT * FROM products WHERE is_deleted = 0', (err, results) => {
+      getAllProducts: (req, res) => {
+            Product.getAll((err, results) => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json(results);
+            });
+      },
 
-                    if (err) return res.status(500).json({ error: err.message });
+      getProductById: (req, res) => {
+            Product.getById(req.params.id, (err, results) => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json(results[0] || {});
+            });
+      },
 
-                    res.json(results);
+      searchProduct: (req, res) => {
+            const { keyword } = req.params;
+            Product.searchByKeyword(keyword, (err, results) => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json(results);
+            });
+      },
 
-          });
-    }
-    ,
-    getProductById: (req, res) => {
+      createProduct: (req, res) => {
+            const { name, price } = req.body;
 
-          db.query('SELECT * FROM products WHERE id = ? AND is_deleted = 0', [req.params.id], (err, results) => {
+            if (!name || price == null) {
+                  return res.status(400).json({ error: 'name and price are required' });
+            }
 
-                    if (err) return res.status(500).json({ error: err.message });
+            Product.create(req.body, (err, result) => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.status(201).json({ id: result.insertId, message: 'Product created' });
+            });
+      },
 
-                    res.json(results[0] || {});
+      updateProduct: (req, res) => {
+            const { id } = req.params;
+            Product.update(id, req.body, err => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json({ message: 'Product updated' });
+            });
+      },
 
-          });
-    },
-    searchProduct: (req, res) => {
+      softDeleteProduct: (req, res) => {
+            const { id } = req.params;
+            Product.softDelete(id, err => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json({ message: 'Product soft-deleted' });
+            });
+      },
 
-          const keyword = `%${req.params.keyword}%`;
+      restoreProduct: (req, res) => {
+            const { id } = req.params;
+            Product.restore(id, err => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.json({ message: 'Product restored' });
+            });
+      },
 
-          db.query('SELECT * FROM products WHERE name LIKE ? AND is_deleted = 0', [keyword], (err, results) => {
-
-                    if (err) return res.status(500).json({ error: err.message });
-
-                    res.json(results);
-
-          });
-    }
-    ,
-    createProduct: (req, res) => {
-
-          const { name, price, discount, review_count, image_url } = req.body;
-
-          const query = 'INSERT INTO products (name, price, discount, review_count, image_url) VALUES (?, ?, ?, ?, ?)';
-
-          db.query(query, [name, price, discount, review_count, image_url], (err, result) => {
-
-                    if (err) return res.status(500).json({ error: err.message });
-
-                    res.status(201).json({ id: result.insertId, message: 'Product created' });
-
-          });
-    }
-    ,
-    updateProduct: (req, res) => {
-
-          const { name, price, discount, review_count, image_url } = req.body;
-
-          const query = 'UPDATE products SET name = ?, price = ?, discount = ?, review_count = ?, image_url = ? WHERE id = ?';
-
-          db.query(query, [name, price, discount, review_count, image_url, req.params.id], err => {
-
-                    if (err) return res.status(500).json({ error: err.message });
-
-                    res.json({ message: 'Product updated' });
-
-          });
-    }
-    ,
-    softDeleteProduct: (req, res) => {
-        db.query('UPDATE products SET is_deleted = 1 WHERE id = ?', [req.params.id], err => {
-
-                    if (err) return res.status(500).json({ error: err.message });
-
-                    res.json({ message: 'Product soft-deleted' });
-
-          });
-    }
-    ,
-    restoreProduct: (req, res) => {
-        db.query('UPDATE products SET is_deleted = 0 WHERE id = ?', [req.params.id], err => {
-
-                    if (err) return res.status(500).json({ error: err.message });
-
-                    res.json({ message: 'Product restored' });
-
-          });
-    }
+      getProductsView: (req, res) => {
+            Product.getAll((err, results) => {
+                  if (err) return res.status(500).json({ error: err.message });
+                  res.render('products', { products: results });
+            });
+      }
 };
 
 module.exports = productController;
